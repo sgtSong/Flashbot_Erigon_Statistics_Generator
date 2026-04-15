@@ -1,7 +1,6 @@
 
 ---
 
-````md
 # Flashbot Erigon Statistics Generator
 
 ## Overview
