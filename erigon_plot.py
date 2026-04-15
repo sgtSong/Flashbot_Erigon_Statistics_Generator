@@ -24,6 +24,7 @@ VICTIM_INPUT_USD_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/plots/victi
 INPUT_USD_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/plots/frontrun_input_usd_cdf.png")
 SANDWICH_REVENUE_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/plots/sandwich_revenue_cdf.png")
 VICTIM_LOSS_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/plots/victim_loss_distribution.png")
+VICTIM_LOSS_CDF_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/plots/victim_loss_cdf.png")
 VICTIM_ATTACKER_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/victim_attacker_pairs.ndjson")
 PAIR_COUNT_HIST_OUTPUT_PATH = Path("/home/song20/DCAT_ethereum_node/plots/victim_attacker_pair_count_histogram.png")
 TX_SENDER_CACHE_PATH = Path("/home/song20/DCAT_ethereum_node/tx_sender_cache.json")
@@ -316,6 +317,7 @@ def plot_cdf(
     metric_label: str,
     use_log_x: bool = True,
     x_limits: tuple[float, float] | None = None,
+    legend_loc: str = "upper left",
 ) -> tuple[Path, Path]:
     if not values:
         raise ValueError(f"No {metric_label} values found in {DATA_PATH}")
@@ -359,7 +361,7 @@ def plot_cdf(
     ]
     ax.legend(
         handles=legend_handles,
-        loc="upper left",
+        loc=legend_loc,
         frameon=True,
         framealpha=0.9,
         fontsize=10,
@@ -477,8 +479,8 @@ def plot_pair_count_histogram(counts_per_pair: list[int], output_path: Path) -> 
     right_counts.append(sum(1 for count in counts_per_pair if count >= 100))
 
     left_y_max = max(1, int(x1_count * 1.08) + 1)
-    middle_y_max = 1400
-    right_y_max = 100
+    middle_y_max = max(1, int(max(middle_counts) * 1.08) + 1) if middle_counts else 1
+    right_y_max = max(1, int(max(right_counts) * 1.08) + 1) if right_counts else 1
 
     fig, (ax_left, ax_middle, ax_right) = plt.subplots(
         1,
@@ -575,6 +577,10 @@ def main() -> None:
     victim_loss_png, victim_loss_pdf = plot_distribution(victim_loss_values, VICTIM_LOSS_OUTPUT_PATH, "victim_loss", x_limits=(0, 1), bins=100)
     print(f"Saved distribution plot to {victim_loss_png}")
     print(f"Saved distribution PDF to {victim_loss_pdf}")
+
+    victim_loss_cdf_png, victim_loss_cdf_pdf = plot_cdf(victim_loss_values, VICTIM_LOSS_CDF_OUTPUT_PATH, "victim_loss", use_log_x=False, x_limits=(0, 1), legend_loc="lower right")
+    print(f"Saved CDF plot to {victim_loss_cdf_png}")
+    print(f"Saved CDF PDF to {victim_loss_cdf_pdf}")
 
     if VICTIM_ATTACKER_OUTPUT_PATH.exists():
         counts_per_pair = load_sandwich_count_per_pair(VICTIM_ATTACKER_OUTPUT_PATH)
